@@ -110,13 +110,26 @@
     <main class="main">
       <div class="table-wrap">
         <table id="entriesTable" class="entries" aria-label="Storage entries">
+          <colgroup>
+            <col class="col-select" />
+            <col class="col-store" />
+            <col class="col-key" />
+            <col class="col-size" />
+            <col class="col-value" />
+            <col class="col-actions" />
+          </colgroup>
           <thead>
             <tr>
               <th class="col-select">
                 <input id="selectAllVisible" type="checkbox" title="Select all visible" />
               </th>
               <th class="col-store">Store</th>
-              <th class="col-key">Key</th>
+              <th class="col-key">
+                <button id="sortKey" type="button" class="sort-button">Key</button>
+              </th>
+              <th class="col-size">
+                <button id="sortSize" type="button" class="sort-button">Size</button>
+              </th>
               <th class="col-value">Value</th>
               <th class="col-actions">Actions</th>
             </tr>

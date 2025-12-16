@@ -277,13 +277,14 @@ button.ghost {
 .table-wrap {
   border: 1px solid var(--border);
   border-radius: 14px;
-  overflow: hidden;
+  overflow: auto;
   background: var(--panel);
 }
 
 .entries {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .entries thead th {
@@ -315,8 +316,16 @@ button.ghost {
   width: 110px;
 }
 
+.col-key {
+  width: 320px;
+}
+
+.col-size {
+  width: 96px;
+}
+
 .col-actions {
-  width: 140px;
+  width: 190px;
 }
 
 .badge {
@@ -337,15 +346,18 @@ button.ghost {
 
 .key {
   font-family: var(--mono);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .value {
   font-family: var(--mono);
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  word-break: normal;
   max-height: 160px;
   overflow: auto;
+  max-width: 100%;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -362,6 +374,33 @@ button.ghost {
   flex-wrap: wrap;
 }
 
+.size {
+  font-family: var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sort-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort-button:hover {
+  color: var(--text);
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid rgba(122, 162, 255, 0.65);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
 .small {
   padding: 6px 8px;
   border-radius: 10px;
@@ -374,4 +413,3 @@ button.ghost {
   border-top: 1px solid var(--border);
   background: var(--panel2);
 }
-

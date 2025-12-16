@@ -21,14 +21,16 @@ Qookies provides:
 - Enumerate `localStorage` and `sessionStorage` keys/values.
 - Search/filter keys and values.
 - Values hidden by default; click-to-reveal (and click again to hide).
+- Show/hide all values (show-all confirms).
+- Show per-entry size (bytes) and allow sorting by key/size.
 - View value safely (never render as HTML).
 - Edit value (raw string + “format as JSON” helper).
 - Create/delete keys, clear-all with hard confirmation.
 - Backup/export selected (download `.json`).
-- Restore/import backup (merge or replace with preview).
+- Restore/import backup (merge with preview).
 
 **Phase 2**
-- Add “safe mode” helpers: quick redaction patterns, “hide all”, and optional auto-hide timer.
+- Add “safe mode” helpers: quick redaction patterns and optional auto-hide timer.
 - Diff/merge tools for restore (preview changes).
 
 **Phase 3**

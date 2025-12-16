@@ -2,6 +2,8 @@
   const state = {
     filter: '',
     editUnlocked: false,
+    sortField: 'default', // 'default' | 'key' | 'size'
+    sortDir: 'asc', // 'asc' | 'desc'
     entries: [],
     selected: new Set(),
     revealed: new Set(),
@@ -28,6 +30,8 @@
     clearLocal: document.getElementById('clearLocal'),
     clearSession: document.getElementById('clearSession'),
     selectAllVisible: document.getElementById('selectAllVisible'),
+    sortKey: document.getElementById('sortKey'),
+    sortSize: document.getElementById('sortSize'),
 
     addPanel: document.getElementById('addPanel'),
     addStore: document.getElementById('addStore'),
@@ -56,6 +60,32 @@
 
   function entryId(store, key) {
     return `${store}\u0000${key}`;
+  }
+
+  function bytesOf(str) {
+    const s = String(str);
+    try {
+      if (typeof TextEncoder !== 'undefined') {
+        return new TextEncoder().encode(s).length;
+      }
+    } catch {
+      // fall back
+    }
+    return s.length;
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes);
+    if (!Number.isFinite(n) || n < 0) return '—';
+    const units = ['B', 'KiB', 'MiB', 'GiB'];
+    let value = n;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    const digits = unit === 0 ? 0 : value < 10 ? 1 : 0;
+    return `${value.toFixed(digits)} ${units[unit]}`;
   }
 
   function nowIsoForFilename() {
@@ -94,10 +124,16 @@
         } catch (err) {
           value = null;
         }
+        const valueString = value == null ? '' : String(value);
+        const keyBytes = bytesOf(key);
+        const valueBytes = bytesOf(valueString);
         items.push({
           store,
           key,
-          value: value == null ? '' : String(value),
+          value: valueString,
+          keyBytes,
+          valueBytes,
+          totalBytes: keyBytes + valueBytes,
         });
       }
     } catch (err) {
@@ -134,10 +170,36 @@
     render();
   }
 
+  function compareEntries(a, b) {
+    const dir = state.sortDir === 'desc' ? -1 : 1;
+
+    if (state.sortField === 'key') {
+      const cmpKey = a.key.localeCompare(b.key);
+      if (cmpKey) return cmpKey * dir;
+      if (a.store !== b.store) return a.store < b.store ? -1 : 1;
+      return 0;
+    }
+
+    if (state.sortField === 'size') {
+      const cmpSize = a.totalBytes - b.totalBytes;
+      if (cmpSize) return cmpSize * dir;
+      const cmpKey = a.key.localeCompare(b.key);
+      if (cmpKey) return cmpKey;
+      if (a.store !== b.store) return a.store < b.store ? -1 : 1;
+      return 0;
+    }
+
+    return 0;
+  }
+
   function visibleEntries() {
     const q = state.filter.trim().toLowerCase();
-    if (!q) return state.entries;
-    return state.entries.filter((e) => e.key.toLowerCase().includes(q) || e.value.toLowerCase().includes(q));
+    const filtered = q
+      ? state.entries.filter((e) => e.key.toLowerCase().includes(q) || e.value.toLowerCase().includes(q))
+      : state.entries;
+
+    if (state.sortField === 'default') return filtered;
+    return [...filtered].sort(compareEntries);
   }
 
   function updateCounts(visible) {
@@ -207,6 +269,14 @@
 
   function showAllVisibleValues() {
     const visible = visibleEntries();
+    if (visible.length === 0) {
+      setStatus('No visible values to show.', 'error');
+      return;
+    }
+    const msg =
+      `Show all values for ${visible.length} visible entries?\n\n` +
+      `This may render a lot of data and could take a moment.`;
+    if (!confirmWrite(msg)) return;
     for (const entry of visible) {
       state.revealed.add(entryId(entry.store, entry.key));
     }
@@ -618,7 +688,25 @@
     refreshEntries({ quiet: true });
   }
 
+  function updateSortButtons() {
+    const arrow = state.sortDir === 'desc' ? '▼' : '▲';
+    el.sortKey.textContent = state.sortField === 'key' ? `Key ${arrow}` : 'Key';
+    el.sortSize.textContent = state.sortField === 'size' ? `Size ${arrow}` : 'Size';
+  }
+
+  function setSort(field) {
+    if (state.sortField === field) {
+      state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+      render();
+      return;
+    }
+    state.sortField = field;
+    state.sortDir = 'asc';
+    render();
+  }
+
   function render() {
+    updateSortButtons();
     el.origin.textContent = safeGetOrigin();
 
     const visible = visibleEntries();
@@ -634,9 +722,9 @@
     if (visible.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 5;
+      td.colSpan = 6;
       td.style.color = 'var(--muted)';
-      td.textContent = state.filter ? 'No keys match the filter.' : 'No keys found.';
+      td.textContent = state.filter ? 'No entries match the filter.' : 'No keys found.';
       tr.appendChild(td);
       el.tbody.appendChild(tr);
       return;
@@ -696,7 +784,8 @@
         const input = document.createElement('input');
         input.type = 'text';
         input.value = state.editing.draft;
-        input.style.width = '420px';
+        input.style.width = '100%';
+        input.style.maxWidth = '520px';
         input.addEventListener('input', () => {
           state.editing.draft = input.value;
         });
@@ -727,6 +816,17 @@
         tdKey.appendChild(keyDiv);
       }
       tr.appendChild(tdKey);
+
+      // Size
+      const tdSize = document.createElement('td');
+      const sizeDiv = document.createElement('div');
+      sizeDiv.className = 'size';
+      sizeDiv.textContent = formatBytes(entry.totalBytes);
+      sizeDiv.title = `key ${formatBytes(entry.keyBytes)} · value ${formatBytes(entry.valueBytes)} · total ${formatBytes(
+        entry.totalBytes
+      )}`;
+      tdSize.appendChild(sizeDiv);
+      tr.appendChild(tdSize);
 
       // Value
       const tdValue = document.createElement('td');
@@ -841,6 +941,8 @@
   el.deleteSelected.addEventListener('click', deleteSelected);
   el.clearLocal.addEventListener('click', () => clearStore('local'));
   el.clearSession.addEventListener('click', () => clearStore('session'));
+  el.sortKey.addEventListener('click', () => setSort('key'));
+  el.sortSize.addEventListener('click', () => setSort('size'));
 
   el.selectAllVisible.addEventListener('change', () => {
     const visible = visibleEntries();
