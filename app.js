@@ -16,6 +16,8 @@
     counts: document.getElementById('counts'),
     status: document.getElementById('status'),
     search: document.getElementById('search'),
+    showAllValues: document.getElementById('showAllValues'),
+    hideAllValues: document.getElementById('hideAllValues'),
     refresh: document.getElementById('refresh'),
     editUnlocked: document.getElementById('editUnlocked'),
     addKey: document.getElementById('addKey'),
@@ -135,7 +137,7 @@
   function visibleEntries() {
     const q = state.filter.trim().toLowerCase();
     if (!q) return state.entries;
-    return state.entries.filter((e) => e.key.toLowerCase().includes(q));
+    return state.entries.filter((e) => e.key.toLowerCase().includes(q) || e.value.toLowerCase().includes(q));
   }
 
   function updateCounts(visible) {
@@ -156,7 +158,7 @@
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(text);
         setStatus(`Copied ${labelText} to clipboard.`, 'ok');
-        return;
+        return true;
       }
     } catch {
       // fall through to legacy path
@@ -170,18 +172,52 @@
       ta.style.left = '-1000px';
       document.body.appendChild(ta);
       ta.select();
-      document.execCommand('copy');
+      const ok = document.execCommand('copy');
       document.body.removeChild(ta);
-      setStatus(`Copied ${labelText} to clipboard.`, 'ok');
+      if (ok) {
+        setStatus(`Copied ${labelText} to clipboard.`, 'ok');
+        return true;
+      }
+      setStatus('Copy failed.', 'error');
+      return false;
     } catch (err) {
       setStatus(`Copy failed: ${err && err.message ? err.message : String(err)}`, 'error');
+      return false;
     }
+  }
+
+  async function copyWithButtonFeedback(labelText, text, button) {
+    const ok = await copyText(labelText, text);
+    if (!ok || !button) return;
+    const original = button.textContent;
+    button.textContent = 'Copied';
+    button.disabled = true;
+    window.setTimeout(() => {
+      button.textContent = original;
+      button.disabled = false;
+    }, 900);
   }
 
   function toggleReveal(store, key) {
     const id = entryId(store, key);
     if (state.revealed.has(id)) state.revealed.delete(id);
     else state.revealed.add(id);
+    render();
+  }
+
+  function showAllVisibleValues() {
+    const visible = visibleEntries();
+    for (const entry of visible) {
+      state.revealed.add(entryId(entry.store, entry.key));
+    }
+    setStatus(`Showing ${visible.length} values.`, 'ok');
+    render();
+  }
+
+  function hideAllValues() {
+    const count = state.revealed.size;
+    state.revealed.clear();
+    setStatus(count ? 'All values hidden.' : 'Values already hidden.', 'ok');
     render();
   }
 
@@ -758,13 +794,13 @@
       btnCopyKey.type = 'button';
       btnCopyKey.className = 'small';
       btnCopyKey.textContent = 'Copy key';
-      btnCopyKey.addEventListener('click', () => copyText('key', entry.key));
+      btnCopyKey.addEventListener('click', () => copyWithButtonFeedback('key', entry.key, btnCopyKey));
 
       const btnCopyValue = document.createElement('button');
       btnCopyValue.type = 'button';
       btnCopyValue.className = 'small';
       btnCopyValue.textContent = 'Copy value';
-      btnCopyValue.addEventListener('click', () => copyText('value', entry.value));
+      btnCopyValue.addEventListener('click', () => copyWithButtonFeedback('value', entry.value, btnCopyValue));
 
       const btnDelete = document.createElement('button');
       btnDelete.type = 'button';
@@ -788,6 +824,8 @@
     state.filter = el.search.value;
     render();
   });
+  el.showAllValues.addEventListener('click', showAllVisibleValues);
+  el.hideAllValues.addEventListener('click', hideAllValues);
   el.refresh.addEventListener('click', () => refreshEntries());
   el.editUnlocked.addEventListener('change', () => {
     state.editUnlocked = !!el.editUnlocked.checked;
@@ -827,4 +865,3 @@
   setStatus('Ready.', 'ok');
   refreshEntries({ quiet: true });
 })();
-

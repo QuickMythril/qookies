@@ -19,7 +19,7 @@ Qookies provides:
 ## Scope (phased)
 **Phase 1 (MVP)**
 - Enumerate `localStorage` and `sessionStorage` keys/values.
-- Search/filter/sort keys.
+- Search/filter keys and values.
 - Values hidden by default; click-to-reveal (and click again to hide).
 - View value safely (never render as HTML).
 - Edit value (raw string + “format as JSON” helper).
