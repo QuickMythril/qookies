@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qookies</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="title-row">
+        <h1>Qookies</h1>
+        <div class="meta">
+          <div class="meta-line">
+            Origin:
+            <code id="origin">—</code>
+          </div>
+          <div class="meta-line">
+            Keys:
+            <span id="counts">—</span>
+          </div>
+        </div>
+      </div>
+      <p class="subtitle">
+        Inspect and manage same-origin <code>localStorage</code> and <code>sessionStorage</code>. Values are hidden by default.
+      </p>
+    </header>
+
+    <section class="toolbar" aria-label="Controls">
+      <input id="search" type="search" placeholder="Filter keys…" autocomplete="off" />
+      <button id="refresh" type="button">Refresh</button>
+      <label class="toggle">
+        <input id="editUnlocked" type="checkbox" />
+        Editing unlocked
+      </label>
+      <button id="addKey" type="button">Add</button>
+      <button id="exportSelected" type="button">Export selected</button>
+      <button id="exportAll" type="button">Export all</button>
+      <label class="file">
+        Import backup
+        <input id="importFile" type="file" accept=".json,application/json" />
+      </label>
+      <button id="deleteSelected" type="button" class="danger">Delete selected</button>
+      <button id="clearLocal" type="button" class="danger">Clear localStorage</button>
+      <button id="clearSession" type="button" class="danger">Clear sessionStorage</button>
+    </section>
+
+    <section id="panels" class="panels" aria-label="Panels">
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <div id="addPanel" class="panel" hidden>
+        <div class="panel-header">
+          <h2>Add key</h2>
+          <button id="addCancel" type="button" class="ghost">Close</button>
+        </div>
+        <div class="panel-body grid">
+          <label>
+            Store
+            <select id="addStore">
+              <option value="local">localStorage</option>
+              <option value="session">sessionStorage</option>
+            </select>
+          </label>
+          <label class="span-2">
+            Key
+            <input id="addKeyInput" type="text" autocomplete="off" />
+          </label>
+          <label class="span-3">
+            Value (string)
+            <textarea id="addValueInput" rows="4"></textarea>
+          </label>
+        </div>
+        <div class="panel-actions">
+          <button id="addSave" type="button" class="primary">Create</button>
+        </div>
+      </div>
+
+      <div id="importPanel" class="panel" hidden>
+        <div class="panel-header">
+          <h2>Import backup</h2>
+          <button id="importClose" type="button" class="ghost">Close</button>
+        </div>
+        <div class="panel-body">
+          <div class="import-meta">
+            <div><strong>File</strong>: <span id="importFileName">—</span></div>
+            <div><strong>Schema</strong>: <span id="importSchema">—</span></div>
+            <div><strong>Origin</strong>: <span id="importOrigin">—</span></div>
+            <div><strong>Created</strong>: <span id="importCreatedAt">—</span></div>
+            <div><strong>Entries</strong>: <span id="importCounts">—</span></div>
+          </div>
+          <div class="import-options">
+            <label class="toggle">
+              <input id="importApplyLocal" type="checkbox" checked />
+              Apply localStorage entries
+            </label>
+            <label class="toggle">
+              <input id="importApplySession" type="checkbox" checked />
+              Apply sessionStorage entries
+            </label>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="importApply" type="button" class="primary">Apply (merge)</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="main">
+      <div class="table-wrap">
+        <table id="entriesTable" class="entries" aria-label="Storage entries">
+          <thead>
+            <tr>
+              <th class="col-select">
+                <input id="selectAllVisible" type="checkbox" title="Select all visible" />
+              </th>
+              <th class="col-store">Store</th>
+              <th class="col-key">Key</th>
+              <th class="col-value">Value</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="entriesTbody"></tbody>
+        </table>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>
+        Tip: keep “Editing unlocked” off unless you intend to change data. All write operations ask for confirmation.
+      </p>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
+
